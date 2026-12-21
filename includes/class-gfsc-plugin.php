@@ -175,7 +175,7 @@ class GFSC_Plugin {
 	/* ----- Blocked domains ----- */
 
 	/**
-	 * @return string[] Lowercased domain fragments matched as substrings of the email.
+	 * @return string[] Lowercased domains matched exactly or by subdomain; single-label entries match whole DNS labels.
 	 */
 	public static function get_blocked_domains() {
 		$domains = get_option( self::OPTION_BLOCKED_DOMAINS, false );

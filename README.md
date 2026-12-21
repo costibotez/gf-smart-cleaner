@@ -64,19 +64,18 @@ An entry is flagged when **any** rule matches — unless the whitelist says othe
 
 | Rule | Example caught |
 |---|---|
-| Disposable / blocked domain (editable list) | `user@sharklasers.com`, `x@tempmail.org` |
-| Dot-trick abuse (digits + dots) | `j.85.2.4.7@gmail.com` |
+| Disposable / blocked domain (editable list; exact domain, subdomain, or whole legacy DNS label) | `user@sharklasers.com`, `x@tempmail.org` |
+| Dot-trick abuse (multiple numeric fragments in a Gmail mailbox) | `j.85.2.4.7@gmail.com` |
 | Learned blocklist | Any address that was spam before |
 
 ### Content rules — free-text fields only
 
-Gibberish heuristics run **only** on text, textarea, and name fields. Emails, URLs, numbers, and choice fields are skipped, so field values like `https://example.com/abc` can't trigger false positives.
+Gibberish heuristics run only on free-text fields and long single ASCII alphabetic tokens, except for the specific Cyrillic Telegram pattern. Numbers, non-Latin names, ordinary sentences and URLs are not automatically labelled gibberish.
 
 | Rule | Example caught | Survives the rule |
 |---|---|---|
-| No vowels | `xKqWpZtRv` | — |
-| 5+ consonant run | `AjqERvytZ` | *"strengths"* has vowels around it |
-| Random mixed case (2+ transitions) | `aXeYoZuQa` | `McDonald`, `JavaScript`, `iPhone` |
+| No vowels | `xKqWpZtRv` | `BMW`, `strengths`, `12345678` |
+| Random mixed case in long single tokens | `aXeYoZuQa` | `McDonald`, `JavaScript`, `iPhone` |
 | Cyrillic + Telegram | `пишите в телеграм @…` | Cyrillic text alone is fine |
 
 ### Learning loop

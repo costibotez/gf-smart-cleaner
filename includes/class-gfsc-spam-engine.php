@@ -191,14 +191,19 @@ class GFSC_Spam_Engine {
 			return $result;
 		}
 
-		if ( '' !== $email ) {
+		if ( is_email( $email ) ) {
+			list( $local, $email_domain ) = explode( '@', $email, 2 );
 			foreach ( $context['blocked_domains'] as $domain ) {
-				if ( false !== strpos( $email, $domain ) ) {
+				if ( $this->matches_blocked_domain( $email_domain, $domain ) ) {
 					$result['reason'] = sprintf( __( 'Disposable email domain (%s)', 'gf-smart-cleaner' ), $domain );
 					return $result;
 				}
 			}
-			if ( preg_match( '/\d{2,}\./', $email ) ) {
+			if (
+				in_array( $email_domain, array( 'gmail.com', 'googlemail.com' ), true )
+				&& preg_match( '/(?:^|\.)\d{2,}\./', $local )
+				&& preg_match( '/(?:^|\.)\d+(?:\.\d+)+(?:\.|$)/', $local )
+			) {
 				$result['reason'] = __( 'Suspicious email pattern (dot-trick abuse)', 'gf-smart-cleaner' );
 				return $result;
 			}
@@ -251,26 +256,44 @@ class GFSC_Spam_Engine {
 	}
 
 	/**
+	 * Match the domain, never the mailbox name or an unrelated suffix.
+	 * Single-label legacy entries match whole DNS labels (e.g. tempmail.org).
+	 */
+	private function matches_blocked_domain( $email_domain, $blocked_domain ) {
+		$blocked_domain = strtolower( trim( (string) $blocked_domain ) );
+		if ( '' === $blocked_domain ) {
+			return false;
+		}
+		if ( false === strpos( $blocked_domain, '.' ) ) {
+			return in_array( $blocked_domain, explode( '.', $email_domain ), true );
+		}
+		return $email_domain === $blocked_domain
+			|| substr( $email_domain, -strlen( '.' . $blocked_domain ) ) === '.' . $blocked_domain;
+	}
+
+	/**
 	 * @return string|null Human-readable reason, or null when the value looks legitimate.
 	 */
 	private function get_gibberish_reason( $value ) {
 		$value = trim( (string) $value );
-		if ( strlen( $value ) < 3 ) {
+
+		// Keep this specific spam rule, independently of script or token length.
+		if ( preg_match( '/[\p{Cyrillic}]/u', $value ) && preg_match( '/телеграм|telegram/iu', $value ) ) {
+			return __( 'Cyrillic Telegram spam', 'gf-smart-cleaner' );
+		}
+
+		// Do not guess at the language of real names, prose, numbers or
+		// reference codes. Apply weak heuristics only to long ASCII words.
+		if ( ! preg_match( '/^[a-zA-Z]{8,}$/D', $value ) || ! preg_match( '/[a-z]/', $value ) ) {
 			return null;
 		}
 
-		if ( ! preg_match( '/[aeiou]/iu', $value ) ) {
+		if ( ! preg_match( '/[aeiou]/i', $value ) ) {
 			return __( 'No vowels (gibberish)', 'gf-smart-cleaner' );
 		}
-		if ( preg_match( '/[bcdfghjklmnpqrstvwxyz]{5,}/iu', $value ) ) {
-			return __( 'Long consonant run (gibberish)', 'gf-smart-cleaner' );
-		}
-		// Two case transitions required, so "McDonald" or "JavaScript" don't match.
+
 		if ( preg_match( '/[a-z]+[A-Z]+[a-z]+[A-Z]+/', $value ) ) {
 			return __( 'Random mixed-case text (gibberish)', 'gf-smart-cleaner' );
-		}
-		if ( preg_match( '/[\p{Cyrillic}]/u', $value ) && preg_match( '/телеграм|telegram/iu', $value ) ) {
-			return __( 'Cyrillic Telegram spam', 'gf-smart-cleaner' );
 		}
 
 		return null;
