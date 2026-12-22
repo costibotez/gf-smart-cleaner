@@ -13,7 +13,7 @@ $context = array(
     'email_field_id' => '1',
     'blocked_domains' => array( 'sharklasers.com', 'tempmail', '10minutemail' ),
     'blocked_emails' => array( 'known@example.org' ),
-    'whitelist' => array( 'trusted@sharklasers.com' ),
+    'whitelist' => array( 'trusted@sharklasers.com', 'trusted.example.org' ),
 );
 $cases = array(
     array( 'real@example.org', 'สมชาย', false ),
@@ -32,6 +32,9 @@ $cases = array(
     array( 'real@tempmail.org', 'Hello', true ),
     array( 'real@10minutemail.net', 'Hello', true ),
     array( 'trusted@sharklasers.com', 'xKqWpZtRv', false ),
+    array( 'person@trusted.example.org', 'xKqWpZtRv', false ),
+    array( 'person@sub.trusted.example.org', 'xKqWpZtRv', false ),
+    array( 'person@untrusted.example.org', 'xKqWpZtRv', true ),
     array( 'known@example.org', 'Hello', true ),
     array( 'real@example.org', 'xKqWpZtRv', true ),
     array( 'real@example.org', 'aXeYoZuQa', true ),
