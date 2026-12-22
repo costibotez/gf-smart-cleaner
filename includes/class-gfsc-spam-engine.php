@@ -247,7 +247,7 @@ class GFSC_Spam_Engine {
 				return true;
 			}
 			if ( false === strpos( $item, '@' ) && '' !== $domain ) {
-				if ( $domain === $item || str_ends_with( $domain, '.' . $item ) ) {
+				if ( $domain === $item || substr( $domain, -strlen( '.' . $item ) ) === '.' . $item ) {
 					return true;
 				}
 			}
